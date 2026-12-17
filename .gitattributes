@@ -2,6 +2,9 @@
 * text=auto
 **/gradlew text eol=lf
 *.sh text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.tf text eol=lf
 *.bat text eol=crlf
 
 # Binary files

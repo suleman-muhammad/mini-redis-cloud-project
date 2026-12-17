@@ -1,0 +1,37 @@
+#cloud-config
+package_update: true
+package_upgrade: false
+
+packages:
+  - ca-certificates
+  - curl
+  - gnupg
+
+runcmd:
+  # Create a 2 GB swapfile to prevent memory stalls on a 1 GB RAM VM
+  - |
+    if [ ! -f /swapfile ]; then
+      fallocate -l 2G /swapfile
+      chmod 600 /swapfile
+      mkswap /swapfile
+      swapon /swapfile
+      echo '/swapfile none swap sw 0 0' >> /etc/fstab
+      sysctl -w vm.swappiness=10
+      echo 'vm.swappiness=10' >> /etc/sysctl.conf
+    fi
+
+  # Install Docker Engine and Docker Compose v2 plugin from official Docker apt repository
+  - install -m 0755 -d /etc/apt/keyrings
+  - curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+  - chmod a+r /etc/apt/keyrings/docker.asc
+  - |
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" \
+      > /etc/apt/sources.list.d/docker.list
+  - apt-get update -y
+  - apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+  - systemctl enable --now docker
+
+  # Prepare deployment directory (containers are deployed separately by GitHub Actions CI/CD)
+  - usermod -aG docker azureuser || true
+  - mkdir -p /opt/miniredis
+  - chown -R azureuser:azureuser /opt/miniredis || true

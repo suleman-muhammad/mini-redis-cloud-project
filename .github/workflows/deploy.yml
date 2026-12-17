@@ -134,21 +134,27 @@ jobs:
           APP_DOMAIN: ${{ vars.APP_DOMAIN }}
           IMAGE_TAG: ${{ needs.build-images.outputs.image_tag }}
         run: |
-          COMPOSE_B64=$(base64 -w 0 compose.yaml)
-          az vm run-command invoke \
+          COMPOSE_URL="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_SHA}/compose.yaml"
+          OUT=$(az vm run-command invoke \
             --resource-group "$AZURE_RG" \
             --name "$AZURE_VM_NAME" \
             --command-id RunShellScript \
             --scripts 'set -euo pipefail
               mkdir -p /opt/miniredis
-              echo "$1" | base64 -d > /opt/miniredis/compose.yaml
+              curl -fsSL "$1" -o /opt/miniredis/compose.yaml
               printf "IMAGE_TAG=%s\nAPP_DOMAIN=%s\n" "$2" "$3" > /opt/miniredis/.env
               cd /opt/miniredis
               docker compose pull
               docker compose up -d --remove-orphans
-              docker compose ps' \
-            --parameters "$COMPOSE_B64" "$IMAGE_TAG" "$APP_DOMAIN" \
-            --query 'value[0].message' -o tsv
+              docker compose ps
+              echo "DEPLOY_OK"' \
+            --parameters "$COMPOSE_URL" "$IMAGE_TAG" "$APP_DOMAIN" \
+            --query 'value[0].message' -o tsv)
+          echo "$OUT"
+          if ! echo "$OUT" | grep -q "DEPLOY_OK"; then
+            echo "::error::Remote deployment script failed on VM."
+            exit 1
+          fi
 
       - name: Verify live health, web UI, and DB read/write
         id: verify

@@ -1,0 +1,203 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Build & Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Run mini-redis JUnit tests
+        working-directory: mini-redis
+        run: chmod +x gradlew && ./gradlew test --no-daemon
+
+      - name: Run gateway JUnit tests
+        working-directory: gateway
+        run: chmod +x gradlew && ./gradlew test --no-daemon
+
+      - name: Upload mini-redis test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mini-redis-test-report
+          path: mini-redis/app/build/reports/tests/test/
+
+      - name: Upload gateway test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gateway-test-report
+          path: gateway/build/reports/tests/test/
+
+  build-images:
+    name: Build & Push Container Images
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image_tag: ${{ steps.meta.outputs.image_tag }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Compute image names and tags
+        id: meta
+        run: |
+          REPO_LOWER="${GITHUB_REPOSITORY,,}"
+          TAG="sha-${GITHUB_SHA}"
+          echo "repo=${REPO_LOWER}" >> "$GITHUB_OUTPUT"
+          echo "image_tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GitHub Container Registry
+        if: github.event_name == 'push'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push mini-redis image
+        uses: docker/build-push-action@v7
+        with:
+          context: ./mini-redis
+          push: ${{ github.event_name == 'push' }}
+          tags: |
+            ghcr.io/${{ steps.meta.outputs.repo }}/mini-redis:${{ steps.meta.outputs.image_tag }}
+            ghcr.io/${{ steps.meta.outputs.repo }}/mini-redis:latest
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=mini-redis
+          cache-to: type=gha,mode=max,scope=mini-redis
+
+      - name: Build and push gateway image
+        uses: docker/build-push-action@v7
+        with:
+          context: ./gateway
+          push: ${{ github.event_name == 'push' }}
+          tags: |
+            ghcr.io/${{ steps.meta.outputs.repo }}/gateway:${{ steps.meta.outputs.image_tag }}
+            ghcr.io/${{ steps.meta.outputs.repo }}/gateway:latest
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=gateway
+          cache-to: type=gha,mode=max,scope=gateway
+
+  deploy:
+    name: Deploy & Verify on Azure VM
+    needs: build-images
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    environment:
+      name: production
+      url: ${{ steps.verify.outputs.url }}
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Log in to Azure with OIDC
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy updated containers via Azure Run Command
+        env:
+          AZURE_RG: ${{ vars.AZURE_RG }}
+          AZURE_VM_NAME: ${{ vars.AZURE_VM_NAME }}
+          APP_DOMAIN: ${{ vars.APP_DOMAIN }}
+          IMAGE_TAG: ${{ needs.build-images.outputs.image_tag }}
+        run: |
+          COMPOSE_B64=$(base64 -w 0 compose.yaml)
+          az vm run-command invoke \
+            --resource-group "$AZURE_RG" \
+            --name "$AZURE_VM_NAME" \
+            --command-id RunShellScript \
+            --scripts 'set -euo pipefail
+              mkdir -p /opt/miniredis
+              echo "$1" | base64 -d > /opt/miniredis/compose.yaml
+              printf "IMAGE_TAG=%s\nAPP_DOMAIN=%s\n" "$2" "$3" > /opt/miniredis/.env
+              cd /opt/miniredis
+              docker compose pull
+              docker compose up -d --remove-orphans
+              docker compose ps' \
+            --parameters "$COMPOSE_B64" "$IMAGE_TAG" "$APP_DOMAIN" \
+            --query 'value[0].message' -o tsv
+
+      - name: Verify live health, web UI, and DB read/write
+        id: verify
+        env:
+          APP_DOMAIN: ${{ vars.APP_DOMAIN }}
+          IMAGE_TAG: ${{ needs.build-images.outputs.image_tag }}
+        run: |
+          APP_URL="https://${APP_DOMAIN}"
+          echo "url=${APP_URL}" >> "$GITHUB_OUTPUT"
+
+          echo "Waiting for ${APP_URL}/health to report Up + PONG..."
+          HEALTH=""
+          for i in $(seq 1 24); do
+            HEALTH=$(curl -fsS --max-time 10 "${APP_URL}/health" || true)
+            if echo "$HEALTH" | grep -q '"status":"Up"' && echo "$HEALTH" | grep -q '"redis":"PONG"'; then
+              echo "Health check passed on attempt ${i}: ${HEALTH}"
+              break
+            fi
+            echo "Attempt ${i}: response='${HEALTH}', retrying in 5s..."
+            sleep 5
+          done
+
+          if ! (echo "$HEALTH" | grep -q '"status":"Up"' && echo "$HEALTH" | grep -q '"redis":"PONG"'); then
+            echo "::error::Health check failed at ${APP_URL}/health (last response: ${HEALTH})"
+            exit 1
+          fi
+
+          # Verify Web UI root page loads
+          curl -fsS --max-time 10 "${APP_URL}/" | grep -q "Mini-Redis"
+
+          # End-to-end read/write smoke test against mini-redis through gateway
+          SMOKE_VAL="ok-${GITHUB_SHA:0:7}"
+          curl -fsS --max-time 10 -X POST "${APP_URL}/api/keys" \
+            -H "Content-Type: application/json" \
+            -d "{\"key\":\"ci-smoke-test\",\"value\":\"${SMOKE_VAL}\"}" > /dev/null
+
+          READ_BACK=$(curl -fsS --max-time 10 "${APP_URL}/api/keys/ci-smoke-test")
+          if ! echo "$READ_BACK" | grep -q "\"result\":\"${SMOKE_VAL}\""; then
+            echo "::error::Smoke test read-back mismatch: ${READ_BACK}"
+            exit 1
+          fi
+
+          curl -fsS --max-time 10 -X DELETE "${APP_URL}/api/keys/ci-smoke-test" > /dev/null
+          echo "Smoke test passed (write -> read -> delete verified)."
+
+          {
+            echo "### Deployment Verified"
+            echo "- **URL:** ${APP_URL}"
+            echo "- **Image Tag:** \`${IMAGE_TAG}\`"
+            echo "- **Health:** \`${HEALTH}\`"
+            echo "- **DB Smoke Test:** \`SET\` -> \`GET\` (\`${SMOKE_VAL}\`) -> \`DEL\` passed"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mini-Redis Cloud Notes &amp; KV Store</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-alt: #162033;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #ef4444;
+      --accent-hover: #dc2626;
+      --blue: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 28px 18px 48px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding-bottom: 18px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 1.65rem;
+      letter-spacing: -0.02em;
+    }
+
+    .title-group p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .status-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: var(--panel);
+      border: 1px solid var(--border);
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--amber);
+    }
+
+    .badge.up .dot { background: var(--green); }
+    .badge.down .dot { background: var(--accent); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 1.05rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    input {
+      width: 100%;
+      padding: 9px 11px;
+      margin-bottom: 12px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--text);
+      font-size: 0.94rem;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--blue);
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    .row > div { flex: 1; }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    button {
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: 7px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover { border-color: var(--blue); }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    button.primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    button.small {
+      padding: 5px 9px;
+      font-size: 0.78rem;
+    }
+
+    button.danger:hover {
+      border-color: var(--accent);
+      color: #fecaca;
+    }
+
+    .result-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 7px;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.85rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      min-height: 44px;
+      color: var(--muted);
+    }
+
+    .result-box.active { color: var(--text); }
+
+    .notes-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .note-item {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+    }
+
+    .note-meta {
+      min-width: 180px;
+      flex: 1;
+    }
+
+    .note-key {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.88rem;
+      color: var(--blue);
+      font-weight: 600;
+    }
+
+    .note-val {
+      margin-top: 3px;
+      font-size: 0.95rem;
+      word-break: break-word;
+    }
+
+    .ttl-pill {
+      display: inline-block;
+      margin-left: 8px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .ttl-pill.expiring {
+      color: #fde68a;
+      border-color: #92400e;
+    }
+
+    .empty {
+      color: var(--muted);
+      font-size: 0.9rem;
+      padding: 10px 0;
+    }
+
+    #toast {
+      margin-bottom: 18px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      display: none;
+      border: 1px solid var(--border);
+      background: var(--panel);
+    }
+
+    #toast.ok {
+      display: block;
+      border-color: #166534;
+      color: #bbf7d0;
+    }
+
+    #toast.err {
+      display: block;
+      border-color: #991b1b;
+      color: #fecaca;
+    }
+
+    footer {
+      margin-top: 26px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-group">
+        <!-- Live CI/CD demo: edit this heading and push to main -->
+        <h1 id="app-title">Mini-Redis Cloud Notes &amp; KV Store</h1>
+        <p>Spring Boot Gateway &rarr; Private Mini-Redis Engine (AOF Persistent Storage)</p>
+      </div>
+      <div class="status-wrap">
+        <span id="health-badge" class="badge">
+          <span class="dot"></span>
+          <span id="health-text">Checking...</span>
+        </span>
+        <button type="button" onclick="refreshAll()">Refresh</button>
+      </div>
+    </header>
+
+    <div id="toast" role="status"></div>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Write Key / Save Note</h2>
+        <form id="write-form">
+          <label for="write-key">Key</label>
+          <input id="write-key" type="text" placeholder="e.g. demo:note or visits" required />
+
+          <label for="write-value">Value</label>
+          <input id="write-value" type="text" placeholder="e.g. Persisted before redeploy" required />
+
+          <label for="write-ttl">Optional TTL (seconds, leave blank for persistent)</label>
+          <input id="write-ttl" type="number" min="1" placeholder="e.g. 60" />
+
+          <div class="actions">
+            <button type="submit" class="primary">Save to Mini-Redis</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Read, Increment &amp; Manage Key</h2>
+        <label for="lookup-key">Key</label>
+        <input id="lookup-key" type="text" placeholder="e.g. demo:note or counter" />
+
+        <div class="row">
+          <div>
+            <label for="incr-delta">INCRBY Delta</label>
+            <input id="incr-delta" type="number" value="5" />
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="button" onclick="lookupKey()">GET</button>
+          <button type="button" onclick="incrKey()">INCR (+1)</button>
+          <button type="button" onclick="incrByKey()">INCRBY</button>
+          <button type="button" onclick="persistKey()">PERSIST</button>
+          <button type="button" class="danger" onclick="deleteLookupKey()">DEL</button>
+        </div>
+
+        <div id="lookup-result" class="result-box">Run GET, INCR, or DEL to inspect a key.</div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>
+        <span>Saved Notes &amp; Keys</span>
+        <span id="notes-count" class="ttl-pill">0 keys</span>
+      </h2>
+      <div id="notes-list" class="notes-list">
+        <div class="empty">Loading saved keys from mini-redis...</div>
+      </div>
+    </section>
+
+    <footer>
+      Tracked keys are indexed under <code>notes:index</code> inside private <code>mini-redis</code> (AOF volume) and survive restarts &amp; redeployments.
+    </footer>
+  </div>
+
+  <script>
+    const INDEX_KEY = "notes:index";
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = isError ? "err" : "ok";
+    }
+
+    function sanitize(str) {
+      return String(str).replace(/[\r\n\t]+/g, " ").trim();
+    }
+
+    async function apiJson(url, options = {}) {
+      const res = await fetch(url, options);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
+      return data;
+    }
+
+    async function checkHealth() {
+      const badge = document.getElementById("health-badge");
+      const text = document.getElementById("health-text");
+      try {
+        const data = await apiJson("/health");
+        const isUp = data.status === "Up" && data.redis === "PONG";
+        badge.className = "badge " + (isUp ? "up" : "down");
+        text.textContent = isUp ? "Connected (PONG)" : `${data.status} (${data.redis})`;
+      } catch (err) {
+        badge.className = "badge down";
+        text.textContent = "Gateway unreachable";
+      }
+    }
+
+    async function getTrackedKeys() {
+      try {
+        const data = await apiJson(`/api/keys/${encodeURIComponent(INDEX_KEY)}`);
+        if (!data.result) return [];
+        const parsed = JSON.parse(data.result);
+        return Array.isArray(parsed) ? parsed.filter(k => typeof k === "string" && k.length > 0) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    async function saveTrackedKeys(keys) {
+      const unique = [...new Set(keys)].filter(k => k && k !== INDEX_KEY);
+      await apiJson("/api/keys", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key: INDEX_KEY, value: JSON.stringify(unique) })
+      });
+    }
+
+    async function trackKey(key) {
+      if (!key || key === INDEX_KEY) return;
+      const keys = await getTrackedKeys();
+      if (!keys.includes(key)) {
+        keys.unshift(key);
+        await saveTrackedKeys(keys);
+      }
+    }
+
+    async function untrackKey(key) {
+      const keys = await getTrackedKeys();
+      const filtered = keys.filter(k => k !== key);
+      if (filtered.length !== keys.length) {
+        await saveTrackedKeys(filtered);
+      }
+    }
+
+    async function loadNotesList() {
+      const list = document.getElementById("notes-list");
+      const count = document.getElementById("notes-count");
+      const keys = await getTrackedKeys();
+
+      if (keys.length === 0) {
+        count.textContent = "0 keys";
+        list.innerHTML = '<div class="empty">No saved notes yet. Add a key above to test persistence.</div>';
+        return;
+      }
+
+      const items = [];
+      const aliveKeys = [];
+
+      for (const key of keys) {
+        try {
+          const [valRes, ttlRes] = await Promise.all([
+            apiJson(`/api/keys/${encodeURIComponent(key)}`),
+            apiJson(`/api/keys/${encodeURIComponent(key)}/ttl`)
+          ]);
+          if (valRes.result !== null && valRes.result !== undefined) {
+            aliveKeys.push(key);
+            items.push({ key, value: valRes.result, ttl: ttlRes.result });
+          }
+        } catch {
+          // Skip key on transient lookup error
+        }
+      }
+
+      if (aliveKeys.length !== keys.length) {
+        saveTrackedKeys(aliveKeys).catch(() => {});
+      }
+
+      count.textContent = `${items.length} ${items.length === 1 ? "key" : "keys"}`;
+      if (items.length === 0) {
+        list.innerHTML = '<div class="empty">All previously tracked keys have expired or been deleted.</div>';
+        return;
+      }
+
+      list.innerHTML = "";
+      for (const item of items) {
+        const row = document.createElement("div");
+        row.className = "note-item";
+
+        const meta = document.createElement("div");
+        meta.className = "note-meta";
+
+        const keyLine = document.createElement("div");
+        const keySpan = document.createElement("span");
+        keySpan.className = "note-key";
+        keySpan.textContent = item.key;
+        keyLine.appendChild(keySpan);
+
+        const ttlBadge = document.createElement("span");
+        const hasTtl = typeof item.ttl === "number" && item.ttl >= 0;
+        ttlBadge.className = "ttl-pill" + (hasTtl ? " expiring" : "");
+        ttlBadge.textContent = hasTtl ? `TTL ${item.ttl}s` : "persistent";
+        keyLine.appendChild(ttlBadge);
+
+        const valDiv = document.createElement("div");
+        valDiv.className = "note-val";
+        valDiv.textContent = item.value;
+
+        meta.appendChild(keyLine);
+        meta.appendChild(valDiv);
+
+        const btns = document.createElement("div");
+        btns.className = "actions";
+
+        if (/^-?\d+$/.test(item.value)) {
+          const incrBtn = document.createElement("button");
+          incrBtn.type = "button";
+          incrBtn.className = "small";
+          incrBtn.textContent = "+1";
+          incrBtn.onclick = () => quickIncr(item.key);
+          btns.appendChild(incrBtn);
+        }
+
+        if (hasTtl) {
+          const persistBtn = document.createElement("button");
+          persistBtn.type = "button";
+          persistBtn.className = "small";
+          persistBtn.textContent = "Persist";
+          persistBtn.onclick = () => quickPersist(item.key);
+          btns.appendChild(persistBtn);
+        }
+
+        const inspectBtn = document.createElement("button");
+        inspectBtn.type = "button";
+        inspectBtn.className = "small";
+        inspectBtn.textContent = "Inspect";
+        inspectBtn.onclick = () => {
+          document.getElementById("lookup-key").value = item.key;
+          lookupKey();
+        };
+        btns.appendChild(inspectBtn);
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "small danger";
+        delBtn.textContent = "Delete";
+        delBtn.onclick = () => quickDelete(item.key);
+        btns.appendChild(delBtn);
+
+        row.appendChild(meta);
+        row.appendChild(btns);
+        list.appendChild(row);
+      }
+    }
+
+    document.getElementById("write-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const key = sanitize(document.getElementById("write-key").value);
+      const value = sanitize(document.getElementById("write-value").value);
+      const ttlRaw = document.getElementById("write-ttl").value.trim();
+
+      if (!key) {
+        showToast("Key cannot be empty.", true);
+        return;
+      }
+
+      try {
+        await apiJson("/api/keys", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ key, value })
+        });
+
+        let msg = `Saved "${key}"`;
+        if (ttlRaw) {
+          const ttl = Number(ttlRaw);
+          if (!Number.isInteger(ttl) || ttl <= 0) {
+            showToast("TTL must be a positive integer (seconds).", true);
+            return;
+          }
+          await apiJson("/api/keys/ttl", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ key, ttl })
+          });
+          msg += ` with TTL ${ttl}s`;
+        }
+
+        await trackKey(key);
+        showToast(msg);
+        document.getElementById("write-value").value = "";
+        document.getElementById("write-ttl").value = "";
+        await loadNotesList();
+      } catch (err) {
+        showToast(`Save failed: ${err.message}`, true);
+      }
+    });
+
+    function setLookupOutput(text) {
+      const box = document.getElementById("lookup-result");
+      box.textContent = text;
+      box.classList.add("active");
+    }
+
+    function getLookupKeyInput() {
+      const key = sanitize(document.getElementById("lookup-key").value);
+      if (!key) {
+        showToast("Enter a key first.", true);
+        return null;
+      }
+      return key;
+    }
+
+    async function lookupKey() {
+      const key = getLookupKeyInput();
+      if (!key) return;
+      try {
+        const [valRes, ttlRes] = await Promise.all([
+          apiJson(`/api/keys/${encodeURIComponent(key)}`),
+          apiJson(`/api/keys/${encodeURIComponent(key)}/ttl`)
+        ]);
+        if (valRes.result === null || valRes.result === undefined) {
+          setLookupOutput(`GET ${key} -> (nil)`);
+          showToast(`Key "${key}" not found.`);
+        } else {
+          const ttlText = ttlRes.result >= 0 ? `${ttlRes.result}s` : "persistent (-1)";
+          setLookupOutput(`GET ${key} -> "${valRes.result}"\nTTL ${key} -> ${ttlText}`);
+          showToast(`Fetched "${key}".`);
+        }
+      } catch (err) {
+        setLookupOutput(`Error: ${err.message}`);
+        showToast(`GET failed: ${err.message}`, true);
+      }
+    }
+
+    async function incrKey() {
+      const key = getLookupKeyInput();
+      if (!key) return;
+      await quickIncr(key);
+    }
+
+    async function quickIncr(key) {
+      try {
+        const res = await apiJson(`/api/keys/${encodeURIComponent(key)}/incr`, { method: "POST" });
+        await trackKey(key);
+        setLookupOutput(`INCR ${key} -> ${res.result}`);
+        showToast(`Incremented "${key}" to ${res.result}.`);
+        await loadNotesList();
+      } catch (err) {
+        setLookupOutput(`Error: ${err.message}`);
+        showToast(`INCR failed: ${err.message}`, true);
+      }
+    }
+
+    async function incrByKey() {
+      const key = getLookupKeyInput();
+      if (!key) return;
+      const delta = Number(document.getElementById("incr-delta").value);
+      if (!Number.isInteger(delta)) {
+        showToast("Delta must be an integer.", true);
+        return;
+      }
+      try {
+        const res = await apiJson(
+          `/api/keys/${encodeURIComponent(key)}/incrby?delta=${encodeURIComponent(delta)}`,
+          { method: "POST" }
+        );
+        await trackKey(key);
+        setLookupOutput(`INCRBY ${key} ${delta} -> ${res.result}`);
+        showToast(`Incremented "${key}" by ${delta} -> ${res.result}.`);
+        await loadNotesList();
+      } catch (err) {
+        setLookupOutput(`Error: ${err.message}`);
+        showToast(`INCRBY failed: ${err.message}`, true);
+      }
+    }
+
+    async function persistKey() {
+      const key = getLookupKeyInput();
+      if (!key) return;
+      await quickPersist(key);
+    }
+
+    async function quickPersist(key) {
+      try {
+        const res = await apiJson(`/api/keys/${encodeURIComponent(key)}/persist`, { method: "POST" });
+        setLookupOutput(`PERSIST ${key} -> ${res.result}`);
+        showToast(res.result === 1 ? `Removed expiration from "${key}".` : `"${key}" had no expiration.`);
+        await loadNotesList();
+      } catch (err) {
+        setLookupOutput(`Error: ${err.message}`);
+        showToast(`PERSIST failed: ${err.message}`, true);
+      }
+    }
+
+    async function deleteLookupKey() {
+      const key = getLookupKeyInput();
+      if (!key) return;
+      await quickDelete(key);
+    }
+
+    async function quickDelete(key) {
+      try {
+        const res = await apiJson(`/api/keys/${encodeURIComponent(key)}`, { method: "DELETE" });
+        await untrackKey(key);
+        setLookupOutput(`DEL ${key} -> ${res.result}`);
+        showToast(res.result === 1 ? `Deleted "${key}".` : `Key "${key}" did not exist.`);
+        await loadNotesList();
+      } catch (err) {
+        setLookupOutput(`Error: ${err.message}`);
+        showToast(`DEL failed: ${err.message}`, true);
+      }
+    }
+
+    async function refreshAll() {
+      await Promise.all([checkHealth(), loadNotesList()]);
+    }
+
+    refreshAll();
+  </script>
+</body>
+</html>

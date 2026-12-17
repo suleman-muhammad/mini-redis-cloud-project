@@ -1,0 +1,44 @@
+# Gradle
+.gradle/
+build/
+!gradle-wrapper.jar
+!gradle-wrapper.properties
+
+# IDE - IntelliJ
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# IDE - VS Code
+.vscode/
+
+# IDE - Eclipse
+.classpath
+.project
+.settings/
+bin/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs and local junk
+*.log
+hs_err_pid*
+
+# Local environment / secrets
+.env
+*.env
+local.properties
+
+
+app/bin/*
+
+
+*.class
+target/
+# Runtime AOF persistence data (anchored so Java package com.miniredis.data is never ignored)
+/app/data/
+/data/

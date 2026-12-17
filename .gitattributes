@@ -1,0 +1,10 @@
+# Normalize text files while keeping Linux scripts LF and Windows scripts CRLF
+* text=auto
+**/gradlew text eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf
+
+# Binary files
+*.jar binary
+*.png binary
+*.gif binary

@@ -1,0 +1,74 @@
+# Gradle & Java
+.gradle/
+build/
+out/
+target/
+bin/
+!**/src/main/**/build/
+!**/src/test/**/build/
+!**/src/main/**/bin/
+!**/src/test/**/bin/
+!**/src/main/**/out/
+!**/src/test/**/out/
+*.class
+*.jar
+!**/gradle/wrapper/gradle-wrapper.jar
+!**/gradle/wrapper/gradle-wrapper.properties
+hs_err_pid*
+replay_pid*
+local.properties
+
+# Runtime AOF data & logs (anchored so com.miniredis.data Java sources stay tracked)
+/mini-redis/app/data/
+/mini-redis/data/
+*.log
+
+# Environment files, secrets, and private keys
+.env
+.env.*
+*.env
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+*.ppk
+id_rsa*
+id_ed25519*
+
+# Infrastructure as Code (Terraform / OpenTofu)
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+*.tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# IDEs & Editors
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.classpath
+.project
+.settings/
+.apt_generated
+.factorypath
+.springBeans
+.sts4-cache
+HELP.md
+
+# OS junk
+.DS_Store
+Thumbs.db
+Desktop.ini

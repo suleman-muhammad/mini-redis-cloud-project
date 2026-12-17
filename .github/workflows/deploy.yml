@@ -139,7 +139,7 @@ jobs:
             --resource-group "$AZURE_RG" \
             --name "$AZURE_VM_NAME" \
             --command-id RunShellScript \
-            --scripts 'set -euo pipefail
+            --scripts 'set -eu
               mkdir -p /opt/miniredis
               curl -fsSL "$1" -o /opt/miniredis/compose.yaml
               printf "IMAGE_TAG=%s\nAPP_DOMAIN=%s\n" "$2" "$3" > /opt/miniredis/.env

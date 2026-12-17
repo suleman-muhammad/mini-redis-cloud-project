@@ -8,7 +8,6 @@ packages:
   - gnupg
 
 runcmd:
-  # Create a 2 GB swapfile to prevent memory stalls on a 1 GB RAM VM
   - |
     if [ ! -f /swapfile ]; then
       fallocate -l 2G /swapfile
@@ -20,7 +19,6 @@ runcmd:
       echo 'vm.swappiness=10' >> /etc/sysctl.conf
     fi
 
-  # Install Docker Engine and Docker Compose v2 plugin from official Docker apt repository
   - install -m 0755 -d /etc/apt/keyrings
   - curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
   - chmod a+r /etc/apt/keyrings/docker.asc
@@ -31,7 +29,6 @@ runcmd:
   - apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
   - systemctl enable --now docker
 
-  # Prepare deployment directory (containers are deployed separately by GitHub Actions CI/CD)
   - usermod -aG docker azureuser || true
   - mkdir -p /opt/miniredis
   - chown -R azureuser:azureuser /opt/miniredis || true

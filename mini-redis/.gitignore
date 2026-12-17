@@ -39,6 +39,5 @@ app/bin/*
 
 *.class
 target/
-# Runtime AOF persistence data (anchored so Java package com.miniredis.data is never ignored)
 /app/data/
 /data/

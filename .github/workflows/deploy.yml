@@ -182,10 +182,8 @@ jobs:
             exit 1
           fi
 
-          # Verify Web UI root page loads
           curl -fsS --max-time 10 "${APP_URL}/" | grep -q "Mini-Redis"
 
-          # End-to-end read/write smoke test against mini-redis through gateway
           SMOKE_VAL="ok-${GITHUB_SHA:0:7}"
           curl -fsS --max-time 10 -X POST "${APP_URL}/api/keys" \
             -H "Content-Type: application/json" \

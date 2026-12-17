@@ -1,4 +1,3 @@
-# Gradle & Java
 .gradle/
 build/
 out/
@@ -18,12 +17,10 @@ hs_err_pid*
 replay_pid*
 local.properties
 
-# Runtime AOF data & logs (anchored so com.miniredis.data Java sources stay tracked)
 /mini-redis/app/data/
 /mini-redis/data/
 *.log
 
-# Environment files, secrets, and private keys
 .env
 .env.*
 *.env
@@ -36,7 +33,6 @@ local.properties
 id_rsa*
 id_ed25519*
 
-# Infrastructure as Code (Terraform / OpenTofu)
 **/.terraform/
 *.tfstate
 *.tfstate.*
@@ -53,7 +49,6 @@ override.tf.json
 .terraformrc
 terraform.rc
 
-# IDEs & Editors
 .idea/
 *.iml
 *.iws
@@ -68,7 +63,6 @@ terraform.rc
 .sts4-cache
 HELP.md
 
-# OS junk
 .DS_Store
 Thumbs.db
 Desktop.ini

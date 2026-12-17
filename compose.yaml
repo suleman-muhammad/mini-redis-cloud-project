@@ -3,7 +3,6 @@ services:
     image: ghcr.io/suleman-muhammad/mini-redis-cloud-project/mini-redis:${IMAGE_TAG:-latest}
     container_name: mini-redis
     restart: unless-stopped
-    # No host ports published: mini-redis stays strictly private inside the Docker bridge network
     environment:
       - PORT=6380
       - JAVA_TOOL_OPTIONS=-Xmx256m

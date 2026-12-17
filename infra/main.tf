@@ -42,9 +42,6 @@ resource "azurerm_subnet" "app" {
   address_prefixes     = ["10.0.1.0/24"]
 }
 
-# Strict NSG: allow only HTTP/HTTPS from the internet.
-# Port 6380 (mini-redis) stays private inside Docker, and port 22 (SSH) is not exposed
-# because CI/CD deploys via Azure OIDC + az vm run-command invoke.
 resource "azurerm_network_security_group" "app" {
   name                = "${var.vm_name}-nsg"
   location            = azurerm_resource_group.app.location

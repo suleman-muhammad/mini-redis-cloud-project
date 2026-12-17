@@ -1,0 +1,51 @@
+services:
+  mini-redis:
+    image: ghcr.io/suleman-muhammad/mini-redis-cloud-project/mini-redis:${IMAGE_TAG:-latest}
+    container_name: mini-redis
+    restart: unless-stopped
+    # No host ports published: mini-redis stays strictly private inside the Docker bridge network
+    environment:
+      - PORT=6380
+      - JAVA_TOOL_OPTIONS=-Xmx256m
+    volumes:
+      - redis_data:/app/data
+    networks:
+      - app_net
+
+  gateway:
+    image: ghcr.io/suleman-muhammad/mini-redis-cloud-project/gateway:${IMAGE_TAG:-latest}
+    container_name: mini-redis-gateway
+    restart: unless-stopped
+    environment:
+      - PORT=8080
+      - REDIS_HOST=mini-redis
+      - REDIS_PORT=6380
+    depends_on:
+      - mini-redis
+    networks:
+      - app_net
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: caddy-proxy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    command: caddy reverse-proxy --from ${APP_DOMAIN:-:80} --to gateway:8080
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - gateway
+    networks:
+      - app_net
+
+volumes:
+  redis_data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  app_net:
+    driver: bridge

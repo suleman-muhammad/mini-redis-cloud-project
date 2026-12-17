@@ -1,0 +1,60 @@
+azurerm_resource_group.app: Creating...
+azurerm_resource_group.app: Still creating... [10s elapsed]
+azurerm_resource_group.app: Still creating... [20s elapsed]
+azurerm_resource_group.app: Creation complete after 26s [id=/subscriptions/dce52077-9181-4d25-8818-15a043dc9b51/resourceGroups/rg-miniredis-cloud]
+azurerm_virtual_network.app: Creating...
+azurerm_public_ip.app: Creating...
+azurerm_network_security_group.app: Creating...
+azurerm_network_security_group.app: Creation complete after 5s [id=/subscriptions/dce52077-9181-4d25-8818-15a043dc9b51/resourceGroups/rg-miniredis-cloud/providers/Microsoft.Network/networkSecurityGroups/vm-miniredis-cloud-nsg]
+azurerm_public_ip.app: Creation complete after 7s [id=/subscriptions/dce52077-9181-4d25-8818-15a043dc9b51/resourceGroups/rg-miniredis-cloud/providers/Microsoft.Network/publicIPAddresses/vm-miniredis-cloud-pip]
+azurerm_virtual_network.app: Creation complete after 7s [id=/subscriptions/dce52077-9181-4d25-8818-15a043dc9b51/resourceGroups/rg-miniredis-cloud/providers/Microsoft.Network/virtualNetworks/vm-miniredis-cloud-vnet]
+azurerm_subnet.app: Creating...
+azurerm_subnet.app: Creation complete after 8s [id=/subscriptions/dce52077-9181-4d25-8818-15a043dc9b51/resourceGroups/rg-miniredis-cloud/providers/Microsoft.Network/virtualNetworks/vm-miniredis-cloud-vnet/subnets/vm-miniredis-cloud-subnet]
+azurerm_subnet_network_security_group_association.app: Creating...
+azurerm_network_interface.app: Creating...
+azurerm_subnet_network_security_group_association.app: Creation complete after 6s [id=/subscriptions/dce52077-9181-4d25-8818-15a043dc9b51/resourceGroups/rg-miniredis-cloud/providers/Microsoft.Network/virtualNetworks/vm-miniredis-cloud-vnet/subnets/vm-miniredis-cloud-subnet]
+azurerm_network_interface.app: Creation complete after 10s [id=/subscriptions/dce52077-9181-4d25-8818-15a043dc9b51/resourceGroups/rg-miniredis-cloud/providers/Microsoft.Network/networkInterfaces/vm-miniredis-cloud-nic]
+azurerm_linux_virtual_machine.app: Creating...
+azurerm_linux_virtual_machine.app: Still creating... [10s elapsed]
+azurerm_linux_virtual_machine.app: Still creating... [20s elapsed]
+azurerm_linux_virtual_machine.app: Still creating... [30s elapsed]
+azurerm_linux_virtual_machine.app: Still creating... [40s elapsed]
+azurerm_linux_virtual_machine.app: Still creating... [50s elapsed]
+azurerm_linux_virtual_machine.app: Creation complete after 51s [id=/subscriptions/dce52077-9181-4d25-8818-15a043dc9b51/resourceGroups/rg-miniredis-cloud/providers/Microsoft.Compute/virtualMachines/vm-miniredis-cloud]
+
+Apply complete! Resources: 8 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+app_url = "https://redis.suleman.app"
+azure_fqdn = "redis-suleman-cloud.swedencentral.cloudapp.azure.com"
+public_ip_address = "51.107.181.15"
+resource_group_name = "rg-miniredis-cloud"
+vm_name = "vm-miniredis-cloud"
+
+=== TOFU OUTPUT ===
+app_url = "https://redis.suleman.app"
+azure_fqdn = "redis-suleman-cloud.swedencentral.cloudapp.azure.com"
+public_ip_address = "51.107.181.15"
+resource_group_name = "rg-miniredis-cloud"
+vm_name = "vm-miniredis-cloud"
+
+=== TOFU STATE LIST ===
+azurerm_linux_virtual_machine.app
+azurerm_network_interface.app
+azurerm_network_security_group.app
+azurerm_public_ip.app
+azurerm_resource_group.app
+azurerm_subnet.app
+azurerm_subnet_network_security_group_association.app
+azurerm_virtual_network.app
+
+=== AZURE RESOURCES ===
+Name                       ResourceGroup       Location       Type                                     Status
+-------------------------  ------------------  -------------  ---------------------------------------  ---------
+vm-miniredis-cloud-vnet    rg-miniredis-cloud  swedencentral  Microsoft.Network/virtualNetworks        Succeeded
+vm-miniredis-cloud-pip     rg-miniredis-cloud  swedencentral  Microsoft.Network/publicIPAddresses      Succeeded
+vm-miniredis-cloud-nsg     rg-miniredis-cloud  swedencentral  Microsoft.Network/networkSecurityGroups  Succeeded
+vm-miniredis-cloud-nic     rg-miniredis-cloud  swedencentral  Microsoft.Network/networkInterfaces      Succeeded
+vm-miniredis-cloud         rg-miniredis-cloud  swedencentral  Microsoft.Compute/virtualMachines        Succeeded
+vm-miniredis-cloud-osdisk  RG-MINIREDIS-CLOUD  swedencentral  Microsoft.Compute/disks                  Succeeded
